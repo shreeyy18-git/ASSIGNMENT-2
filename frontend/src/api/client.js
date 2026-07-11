@@ -4,7 +4,7 @@
  * Auth token is stored in localStorage and sent as Bearer header.
  */
 
-const BASE_URL = import.meta.env.VITE_API_URL || "";
+const BASE_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 
 // ---------------------------------------------------------------------------
 // Token management
