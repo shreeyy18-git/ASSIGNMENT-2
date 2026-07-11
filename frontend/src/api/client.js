@@ -58,16 +58,21 @@ function authHeaders(extra = {}) {
  * @returns {Promise<Object>} - { token, email }
  */
 export async function register(email, password) {
-    const response = await fetch(`${BASE_URL}/api/register`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-    });
+    let response;
+    try {
+        response = await fetch(`${BASE_URL}/api/register`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password }),
+        });
+    } catch (e) {
+        throw new Error("Cannot reach the server. The backend may be starting up. Please wait a moment and try again.");
+    }
 
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-        throw new Error(data.detail || "Registration failed.");
+        throw new Error(data.detail || `Registration failed (${response.status}). The backend may be starting up.`);
     }
 
     setAuth(data.token, data.email);
@@ -81,16 +86,21 @@ export async function register(email, password) {
  * @returns {Promise<Object>} - { token, email }
  */
 export async function login(email, password) {
-    const response = await fetch(`${BASE_URL}/api/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-    });
+    let response;
+    try {
+        response = await fetch(`${BASE_URL}/api/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password }),
+        });
+    } catch (e) {
+        throw new Error("Cannot reach the server. The backend may be starting up. Please wait a moment and try again.");
+    }
 
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-        throw new Error(data.detail || "Login failed.");
+        throw new Error(data.detail || `Login failed (${response.status}). The backend may be starting up.`);
     }
 
     setAuth(data.token, data.email);
@@ -124,15 +134,20 @@ export async function logout() {
  * @returns {Promise<Object>} - { thread_id, reply, pending_booking }
  */
 export async function sendMessage(threadId, message, webhookUrl) {
-    const response = await fetch(`${BASE_URL}/api/chat`, {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify({
-            thread_id: threadId,
-            message: message,
-            webhook_url: webhookUrl || null,
-        }),
-    });
+    let response;
+    try {
+        response = await fetch(`${BASE_URL}/api/chat`, {
+            method: "POST",
+            headers: authHeaders(),
+            body: JSON.stringify({
+                thread_id: threadId,
+                message: message,
+                webhook_url: webhookUrl || null,
+            }),
+        });
+    } catch (e) {
+        throw new Error("Cannot reach the server. The backend may be starting up. Please wait a moment and try again.");
+    }
 
     if (response.status === 401) {
         clearAuth();
@@ -141,10 +156,10 @@ export async function sendMessage(threadId, message, webhookUrl) {
 
     if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(data.detail || `Chat request failed: ${response.status}`);
+        throw new Error(data.detail || `Chat request failed (${response.status}). The backend may be starting up.`);
     }
 
-    return response.json();
+    return response.json().catch(() => ({}));
 }
 
 /**
@@ -153,9 +168,14 @@ export async function sendMessage(threadId, message, webhookUrl) {
  * @returns {Promise<Object>} - { thread_id, messages }
  */
 export async function getHistory(threadId) {
-    const response = await fetch(`${BASE_URL}/api/history/${threadId}`, {
-        headers: authHeaders(),
-    });
+    let response;
+    try {
+        response = await fetch(`${BASE_URL}/api/history/${threadId}`, {
+            headers: authHeaders(),
+        });
+    } catch (e) {
+        throw new Error("Cannot reach the server. The backend may be starting up. Please wait a moment and try again.");
+    }
 
     if (response.status === 401) {
         clearAuth();
@@ -164,10 +184,10 @@ export async function getHistory(threadId) {
 
     if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(data.detail || `History request failed: ${response.status}`);
+        throw new Error(data.detail || `History request failed (${response.status}). The backend may be starting up.`);
     }
 
-    return response.json();
+    return response.json().catch(() => ({ thread_id: threadId, messages: [] }));
 }
 
 /**
@@ -175,10 +195,15 @@ export async function getHistory(threadId) {
  * @returns {Promise<Object>} - { thread_id }
  */
 export async function createThread() {
-    const response = await fetch(`${BASE_URL}/api/thread`, {
-        method: "POST",
-        headers: authHeaders(),
-    });
+    let response;
+    try {
+        response = await fetch(`${BASE_URL}/api/thread`, {
+            method: "POST",
+            headers: authHeaders(),
+        });
+    } catch (e) {
+        throw new Error("Cannot reach the server. The backend may be starting up. Please wait a moment and try again.");
+    }
 
     if (response.status === 401) {
         clearAuth();
@@ -186,10 +211,10 @@ export async function createThread() {
     }
 
     if (!response.ok) {
-        throw new Error(`Thread creation failed: ${response.status}`);
+        throw new Error(`Thread creation failed (${response.status}). The backend may be starting up.`);
     }
 
-    return response.json();
+    return response.json().catch(() => ({ thread_id: crypto.randomUUID() }));
 }
 
 /**
@@ -197,9 +222,14 @@ export async function createThread() {
  * @returns {Promise<Object>} - { email, threads }
  */
 export async function getUserThreads() {
-    const response = await fetch(`${BASE_URL}/api/threads`, {
-        headers: authHeaders(),
-    });
+    let response;
+    try {
+        response = await fetch(`${BASE_URL}/api/threads`, {
+            headers: authHeaders(),
+        });
+    } catch (e) {
+        throw new Error("Cannot reach the server. The backend may be starting up. Please wait a moment and try again.");
+    }
 
     if (response.status === 401) {
         clearAuth();
@@ -207,10 +237,10 @@ export async function getUserThreads() {
     }
 
     if (!response.ok) {
-        throw new Error(`Failed to list threads: ${response.status}`);
+        throw new Error(`Failed to list threads (${response.status}). The backend may be starting up.`);
     }
 
-    return response.json();
+    return response.json().catch(() => ({ email: "", threads: [] }));
 }
 
 /**
@@ -219,11 +249,16 @@ export async function getUserThreads() {
  * @returns {Promise<Object>} - { success, message }
  */
 export async function testWebhook(webhookUrl) {
-    const response = await fetch(`${BASE_URL}/api/test-webhook`, {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify({ webhook_url: webhookUrl }),
-    });
+    let response;
+    try {
+        response = await fetch(`${BASE_URL}/api/test-webhook`, {
+            method: "POST",
+            headers: authHeaders(),
+            body: JSON.stringify({ webhook_url: webhookUrl }),
+        });
+    } catch (e) {
+        throw new Error("Cannot reach the server. The backend may be starting up. Please wait a moment and try again.");
+    }
 
     if (response.status === 401) {
         clearAuth();
@@ -231,8 +266,8 @@ export async function testWebhook(webhookUrl) {
     }
 
     if (!response.ok) {
-        throw new Error(`Webhook test failed: ${response.status}`);
+        throw new Error(`Webhook test failed (${response.status}). The backend may be starting up.`);
     }
 
-    return response.json();
+    return response.json().catch(() => ({ success: false, message: "Empty response from server." }));
 }
