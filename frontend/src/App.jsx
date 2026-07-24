@@ -8,6 +8,7 @@ import ChatWindow from "./components/ChatWindow";
 import ChatInput from "./components/ChatInput";
 import WebhookInput from "./components/WebhookInput";
 import Login from "./components/Login";
+import LandingPage from "./components/LandingPage";
 import {
     sendMessage,
     getHistory,
@@ -20,6 +21,7 @@ import {
 } from "./api/client";
 
 export default function App() {
+    const [showLanding, setShowLanding] = useState(true); // Start with landing page
     const [authed, setAuthed] = useState(isAuthenticated());
     const [userEmail, setUserEmail] = useState(getEmail());
     const [threadId, setThreadId] = useState(null);
@@ -187,8 +189,6 @@ export default function App() {
                 delete next[tid];
                 return next;
             });
-
-            // If the deleted thread was active, start a fresh one
             if (tid === threadId) {
                 setMessages([]);
                 initNewThread();
@@ -209,14 +209,31 @@ export default function App() {
         setMessages([]);
         setThreadId(null);
         localStorage.removeItem("thread_id");
+        // Show landing page when logged out
+        setShowLanding(true);
     };
 
     const handleAuthSuccess = () => {
         setAuthed(true);
         setUserEmail(getEmail());
+        // Hide landing page when authenticated
+        setShowLanding(false);
     };
 
-    // Show login screen if not authenticated
+    const handleGetStarted = () => {
+        setShowLanding(false);
+    };
+
+    const handleSignIn = () => {
+        setShowLanding(false);
+    };
+
+    // Show landing page initially or when explicitly set
+    if (showLanding) {
+        return <LandingPage onGetStarted={handleGetStarted} onSignIn={handleSignIn} />;
+    }
+
+    // Show login if not authenticated
     if (!authed) {
         return <Login onAuthSuccess={handleAuthSuccess} />;
     }
