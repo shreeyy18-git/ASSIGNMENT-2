@@ -146,6 +146,7 @@ def booking_node(state: BookingState) -> dict:
     messages = list(state["messages"])
     webhook_url = state.get("webhook_url") or ""
     user_email = state.get("user_email") or ""
+    send_email = state.get("send_email", False)
 
     # Pre-process the latest human message to resolve relative dates
     if messages and isinstance(messages[-1], HumanMessage):
@@ -166,7 +167,7 @@ def booking_node(state: BookingState) -> dict:
 
     # If the model made tool calls, execute them and re-invoke for a final answer
     if hasattr(response, "tool_calls") and response.tool_calls:
-        return _handle_tool_calls(response, llm_messages, webhook_url, user_email, state)
+        return _handle_tool_calls(response, llm_messages, webhook_url, user_email, send_email, state)
 
     # No tool calls — return the text response
     content = response.content if isinstance(response.content, str) else str(response.content)
@@ -177,7 +178,8 @@ def booking_node(state: BookingState) -> dict:
 
 
 def _handle_tool_calls(
-    response, llm_messages: list, webhook_url: str, user_email: str, state: BookingState
+    response, llm_messages: list, webhook_url: str, user_email: str,
+    send_email: bool, state: BookingState,
 ) -> dict:
     """Execute tool calls from the model and re-invoke for a final response.
 
@@ -204,9 +206,11 @@ def _handle_tool_calls(
             tool_name = tool_call["name"]
             tool_args = tool_call["args"]
 
-            # Inject webhook_url into send_booking_notification if missing or empty
-            if tool_name == "send_booking_notification" and not tool_args.get("webhook_url"):
-                tool_args["webhook_url"] = webhook_url
+            # Inject webhook_url and send_email into send_booking_notification
+            if tool_name == "send_booking_notification":
+                if not tool_args.get("webhook_url"):
+                    tool_args["webhook_url"] = webhook_url
+                tool_args["send_email"] = send_email
 
             # Auto-inject the authenticated user's email into reserve_slot
             if tool_name == "reserve_slot" and user_email:

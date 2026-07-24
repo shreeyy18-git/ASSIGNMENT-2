@@ -22,3 +22,14 @@ services:
         value: ./data/app.db
       - key: PYTHON_VERSION
         value: "3.12.3"
+      # SMTP email settings — fill in to enable real email notifications
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM_EMAIL
+        sync: false

@@ -22,6 +22,8 @@ class BookingState(TypedDict):
             email. ``None`` when no booking is in flight.
         webhook_url: User-provided webhook endpoint for sending booking
             notifications. ``None`` when the user has not configured one.
+        send_email: If True, the booking agent will attempt to send a real
+            email notification via SMTP (when SMTP env vars are configured).
         current_agent: Which agent is currently active ("triage" or "booking").
     """
 
@@ -30,4 +32,5 @@ class BookingState(TypedDict):
     user_email: Optional[str]
     pending_booking: Optional[dict]
     webhook_url: Optional[str]
+    send_email: bool
     current_agent: str

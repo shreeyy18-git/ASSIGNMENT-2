@@ -100,6 +100,7 @@ def invoke_graph(
     message: str,
     webhook_url: str | None = None,
     user_email: str | None = None,
+    send_email: bool = False,
 ) -> dict:
     """Invoke the graph with a user message and return the final state.
 
@@ -108,6 +109,7 @@ def invoke_graph(
         message: The user's message text.
         webhook_url: Optional webhook URL for notifications.
         user_email: The authenticated user's email for per-user data isolation.
+        send_email: If True, send real email notifications via SMTP.
 
     Returns:
         The final graph state dict containing ``messages``, ``pending_booking``,
@@ -123,6 +125,7 @@ def invoke_graph(
         "thread_id": thread_id,
         "user_email": user_email,
         "webhook_url": webhook_url,
+        "send_email": send_email,
         "current_agent": "triage",
     }
 

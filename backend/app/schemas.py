@@ -55,6 +55,7 @@ class ChatRequest(BaseModel):
     thread_id: str = Field(..., description="Unique conversation thread ID")
     message: str = Field(..., description="The user's message")
     webhook_url: Optional[str] = Field(None, description="User-provided webhook URL for notifications")
+    send_email: bool = Field(False, description="If True, send a real email notification via SMTP")
 
 
 class ChatResponse(BaseModel):

@@ -11,3 +11,5 @@ pydantic-settings==2.7.1
 python-dotenv==1.0.1
 httpx==0.28.1
 python-dateutil==2.9.0.post0
+# SMTP email sending (uses Python built-in smtplib — no extra dependency)
+# Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM_EMAIL env vars to enable

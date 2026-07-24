@@ -24,6 +24,7 @@ export default function App() {
     const [threadId, setThreadId] = useState(null);
     const [messages, setMessages] = useState([]);
     const [webhookUrl, setWebhookUrl] = useState("");
+    const [sendEmail, setSendEmail] = useState(false);
     const [inputValue, setInputValue] = useState("");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
@@ -31,6 +32,7 @@ export default function App() {
     const [threadPreviews, setThreadPreviews] = useState({});
     const [loadingThread, setLoadingThread] = useState(false);
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [howItWorksOpen, setHowItWorksOpen] = useState(true);
 
     // Load all user threads from the backend
     const loadThreads = useCallback(async () => {
@@ -68,6 +70,9 @@ export default function App() {
         const storedWebhook = localStorage.getItem("webhook_url");
         if (storedWebhook) setWebhookUrl(storedWebhook);
 
+        const storedSendEmail = localStorage.getItem("send_email");
+        if (storedSendEmail === "true") setSendEmail(true);
+
         loadThreads();
 
         const stored = localStorage.getItem("thread_id");
@@ -102,6 +107,12 @@ export default function App() {
         localStorage.setItem("webhook_url", value);
     };
 
+    const handleToggleEmail = () => {
+        const newValue = !sendEmail;
+        setSendEmail(newValue);
+        localStorage.setItem("send_email", String(newValue));
+    };
+
     const handleSend = async (text) => {
         if (!threadId || loading) return;
 
@@ -111,7 +122,7 @@ export default function App() {
         setError(null);
 
         try {
-            const response = await sendMessage(threadId, text, webhookUrl);
+            const response = await sendMessage(threadId, text, webhookUrl, sendEmail);
             const assistantMsg = {
                 role: "assistant",
                 content: response.reply,
@@ -223,6 +234,27 @@ export default function App() {
                         webhookUrl={webhookUrl}
                         onWebhookChange={handleWebhookChange}
                     />
+                    <div className="email-toggle-section">
+                        <label className="email-toggle-label">
+                            <span className="email-toggle-icon">📧</span>
+                            <span className="email-toggle-text">
+                                Email Notifications
+                                <small className="email-toggle-hint">
+                                    Send booking confirmations to your email
+                                </small>
+                            </span>
+                            <button
+                                type="button"
+                                className={`email-toggle-switch ${sendEmail ? "on" : ""}`}
+                                onClick={handleToggleEmail}
+                                role="switch"
+                                aria-checked={sendEmail}
+                                title={sendEmail ? "Email notifications ON" : "Email notifications OFF"}
+                            >
+                                <span className="email-toggle-knob"></span>
+                            </button>
+                        </label>
+                    </div>
                     <div className="chat-history">
                         <h3>💬 Chat History</h3>
                         {threads.length === 0 && (
@@ -249,14 +281,25 @@ export default function App() {
                         </ul>
                     </div>
                     <div className="sidebar-info">
-                        <h3>How it works</h3>
-                        <ul>
-                            <li><strong>Triage Agent</strong> (Groq) routes your message</li>
-                            <li><strong>Booking Specialist</strong> (Gemini + Groq fallback) handles bookings</li>
-                            <li>Dates like "tomorrow" are resolved automatically</li>
-                            <li>Bookings are saved to your account ({userEmail})</li>
-                            <li>Click a chat above to resume it</li>
-                        </ul>
+                        <button
+                            type="button"
+                            className={`how-it-works-toggle ${howItWorksOpen ? "open" : ""}`}
+                            onClick={() => setHowItWorksOpen((v) => !v)}
+                            aria-expanded={howItWorksOpen}
+                            aria-controls="how-it-works-list"
+                        >
+                            <span className="how-it-works-title">How it works</span>
+                            <span className="how-it-works-chevron">▾</span>
+                        </button>
+                        {howItWorksOpen && (
+                            <ul id="how-it-works-list" className="how-it-works-list">
+                                <li><strong>Triage Agent</strong> (Groq) routes your message</li>
+                                <li><strong>Booking Specialist</strong> (Gemini + Groq fallback) handles bookings</li>
+                                <li>Dates like "tomorrow" are resolved automatically</li>
+                                <li>Bookings are saved to your account ({userEmail})</li>
+                                <li>Click a chat above to resume it</li>
+                            </ul>
+                        )}
                     </div>
                 </aside>
 

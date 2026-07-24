@@ -131,9 +131,10 @@ export async function logout() {
  * @param {string} threadId - Conversation thread ID
  * @param {string} message - User message
  * @param {string|null} webhookUrl - Optional user-provided webhook URL
+ * @param {boolean} sendEmail - If true, send real email notification via SMTP
  * @returns {Promise<Object>} - { thread_id, reply, pending_booking }
  */
-export async function sendMessage(threadId, message, webhookUrl) {
+export async function sendMessage(threadId, message, webhookUrl, sendEmail = false) {
     let response;
     try {
         response = await fetch(`${BASE_URL}/api/chat`, {
@@ -143,6 +144,7 @@ export async function sendMessage(threadId, message, webhookUrl) {
                 thread_id: threadId,
                 message: message,
                 webhook_url: webhookUrl || null,
+                send_email: sendEmail,
             }),
         });
     } catch (e) {

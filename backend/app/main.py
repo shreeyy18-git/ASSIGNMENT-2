@@ -159,6 +159,7 @@ async def chat(
             message=request.message,
             webhook_url=request.webhook_url,
             user_email=user["email"],
+            send_email=request.send_email,
         )
 
         # Extract the last AI message as the reply
