@@ -246,6 +246,34 @@ export async function getUserThreads() {
 }
 
 /**
+ * Delete a conversation thread and its persisted history.
+ * @param {string} threadId - The thread ID to delete
+ * @returns {Promise<Object>} - { success, message }
+ */
+export async function deleteThread(threadId) {
+    let response;
+    try {
+        response = await fetch(`${BASE_URL}/api/thread/${threadId}`, {
+            method: "DELETE",
+            headers: authHeaders(),
+        });
+    } catch (e) {
+        throw new Error("Cannot reach the server. The backend may be starting up. Please wait a moment and try again.");
+    }
+
+    if (response.status === 401) {
+        clearAuth();
+        throw new Error("Session expired. Please login again.");
+    }
+
+    if (!response.ok) {
+        throw new Error(`Failed to delete thread (${response.status}).`);
+    }
+
+    return response.json().catch(() => ({ success: true, message: "Thread deleted" }));
+}
+
+/**
  * Test a webhook URL by sending a test payload.
  * @param {string} webhookUrl - The webhook URL to test
  * @returns {Promise<Object>} - { success, message }

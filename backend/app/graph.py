@@ -42,7 +42,9 @@ def _build_graph():
     # We create a persistent connection (not a context-managed one) so it
     # stays open for the lifetime of the application.
     db_path = get_db_path()
-    _checkpoint_conn = sqlite3.connect(db_path, check_same_thread=False)
+    _checkpoint_conn = sqlite3.connect(db_path, check_same_thread=False, timeout=30)
+    _checkpoint_conn.execute("PRAGMA journal_mode=WAL")
+    _checkpoint_conn.execute("PRAGMA busy_timeout=30000")
     _checkpointer = SqliteSaver(_checkpoint_conn)
     _checkpointer.setup()
 
@@ -133,6 +135,41 @@ def invoke_graph(
     result = graph.invoke(input_state, config=config)
 
     return result
+
+
+def delete_thread_history(thread_id: str) -> bool:
+    """Delete the checkpointed conversation state for a thread.
+
+    Clears all messages and state persisted by the SqliteSaver checkpointer
+    for the given thread_id. Returns True if any rows were removed.
+    """
+    checkpointer = get_checkpointer()
+
+    try:
+        conn = checkpointer.conn
+        cursor = conn.cursor()
+        deleted_any = False
+
+        # Delete from checkpoints table (always exists)
+        cursor.execute(
+            "DELETE FROM checkpoints WHERE thread_id = ?", (thread_id,)
+        )
+        deleted_any = cursor.rowcount > 0 or deleted_any
+
+        # Delete from checkpoint_writes table (may not exist in older schemas)
+        try:
+            cursor.execute(
+                "DELETE FROM checkpoint_writes WHERE thread_id = ?", (thread_id,)
+            )
+            deleted_any = cursor.rowcount > 0 or deleted_any
+        except sqlite3.OperationalError:
+            pass
+
+        conn.commit()
+        return deleted_any
+    except Exception as exc:
+        logger.error("Failed to delete history for thread %s: %s", thread_id, exc)
+        return False
 
 
 def get_history(thread_id: str) -> list[dict]:

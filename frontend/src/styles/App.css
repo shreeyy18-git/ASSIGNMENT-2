@@ -486,6 +486,46 @@ body::after {
   letter-spacing: 0.02em;
 }
 
+.thread-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0.3rem;
+}
+
+.thread-row .thread-item {
+  flex: 1;
+  min-width: 0;
+}
+
+.thread-delete-btn {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 0.9rem;
+  line-height: 1;
+  transition: var(--transition);
+  font-family: inherit;
+  opacity: 0;
+}
+
+.thread-row:hover .thread-delete-btn {
+  opacity: 0.7;
+}
+
+.thread-delete-btn:hover {
+  opacity: 1 !important;
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #ef4444;
+}
+
 /* ===== Sidebar Info ===== */
 .sidebar-info {
   background: var(--gradient-surface);

@@ -36,8 +36,15 @@ def get_db_path() -> str:
 
 def get_connection() -> sqlite3.Connection:
     """Return a SQLite connection with row factory enabled."""
-    conn = sqlite3.connect(get_db_path(), check_same_thread=False)
+    conn = sqlite3.connect(get_db_path(), check_same_thread=False, timeout=30)
     conn.row_factory = sqlite3.Row
+    # Enable WAL mode for better concurrency between the checkpointer's
+    # persistent connection and short-lived connections from the API layer.
+    try:
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA busy_timeout=30000")
+    except sqlite3.OperationalError:
+        pass
     return conn
 
 
@@ -229,6 +236,37 @@ def get_user_threads(user_email: str) -> list[str]:
         return [row["thread_id"] for row in rows]
     finally:
         conn.close()
+
+
+def delete_user_thread(user_email: str, thread_id: str) -> bool:
+    """Remove a thread from the user_threads table.
+
+    Returns True if a row was deleted, False if the thread did not belong
+    to the given user. Retries on "database is locked" errors.
+    """
+    import time
+
+    with _lock:
+        for attempt in range(5):
+            conn = get_connection()
+            try:
+                cursor = conn.execute(
+                    "DELETE FROM user_threads WHERE user_email = ? AND thread_id = ?",
+                    (user_email.lower(), thread_id),
+                )
+                conn.commit()
+                return cursor.rowcount > 0
+            except sqlite3.OperationalError as exc:
+                conn.close()
+                if "locked" in str(exc).lower() and attempt < 4:
+                    time.sleep(0.2 * (attempt + 1))
+                    continue
+                raise
+            finally:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
 
 
 # ---------------------------------------------------------------------------

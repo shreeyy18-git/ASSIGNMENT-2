@@ -15,8 +15,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .auth import get_current_user, login_user, logout_user, register_user
 from .config import get_settings
-from .db import get_user_threads, init_db, save_user_thread
-from .graph import get_history, invoke_graph
+from .db import delete_user_thread, get_user_threads, init_db, save_user_thread
+from .graph import delete_thread_history, get_history, invoke_graph
 from .schemas import (
     AuthResponse,
     ChatRequest,
@@ -132,6 +132,22 @@ async def list_user_threads(user: dict = Depends(get_current_user)) -> UserThrea
     """List all conversation threads for the authenticated user."""
     threads = get_user_threads(user["email"])
     return UserThreadsResponse(email=user["email"], threads=threads)
+
+
+@app.delete("/api/thread/{thread_id}")
+async def delete_thread(thread_id: str, user: dict = Depends(get_current_user)) -> dict:
+    """Delete a conversation thread and its persisted history.
+
+    Removes the thread from the user_threads table and clears all
+    checkpointed conversation state for that thread.
+    """
+    deleted = delete_user_thread(user["email"], thread_id)
+    if not deleted:
+        return {"success": False, "message": "Thread not found or not owned by user"}
+
+    delete_thread_history(thread_id)
+    logger.info("Deleted thread %s for user %s", thread_id, user["email"])
+    return {"success": True, "message": "Thread deleted"}
 
 
 @app.post("/api/chat", response_model=ChatResponse)

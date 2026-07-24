@@ -13,6 +13,7 @@ import {
     getHistory,
     createThread,
     getUserThreads,
+    deleteThread,
     isAuthenticated,
     getEmail,
     logout,
@@ -177,6 +178,30 @@ export default function App() {
         }
     };
 
+    const handleDeleteThread = async (tid) => {
+        try {
+            await deleteThread(tid);
+            setThreads((prev) => prev.filter((t) => t !== tid));
+            setThreadPreviews((prev) => {
+                const next = { ...prev };
+                delete next[tid];
+                return next;
+            });
+
+            // If the deleted thread was active, start a fresh one
+            if (tid === threadId) {
+                setMessages([]);
+                initNewThread();
+            }
+        } catch (err) {
+            if (err.message.includes("Session expired")) {
+                handleLogout();
+                return;
+            }
+            setError(`Failed to delete conversation: ${err.message}`);
+        }
+    };
+
     const handleLogout = async () => {
         await logout();
         setAuthed(false);
@@ -262,7 +287,7 @@ export default function App() {
                         )}
                         <ul className="thread-list">
                             {threads.map((tid) => (
-                                <li key={tid}>
+                                <li key={tid} className="thread-row">
                                     <button
                                         className={`thread-item ${tid === threadId ? "active" : ""}`}
                                         onClick={() => handleSelectThread(tid)}
@@ -275,6 +300,18 @@ export default function App() {
                                         <span className="thread-id-short">
                                             {tid.slice(0, 8)}…
                                         </span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="thread-delete-btn"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleDeleteThread(tid);
+                                        }}
+                                        title="Delete this conversation"
+                                        aria-label="Delete conversation"
+                                    >
+                                        🗑
                                     </button>
                                 </li>
                             ))}
