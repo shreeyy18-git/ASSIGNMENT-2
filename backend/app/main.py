@@ -55,9 +55,22 @@ app.add_middleware(
 
 @app.on_event("startup")
 def _startup() -> None:
-    """Initialize the database on application startup."""
+    """Initialize the database and log SMTP config status on startup."""
     init_db()
     logger.info("Database initialized at startup")
+
+    # SMTP diagnostic — helps debug email issues on Render
+    import os as _os
+    smtp_keys = ("SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM_EMAIL")
+    smtp_vals = {k: ("***set***" if _os.getenv(k) else "<MISSING>") for k in smtp_keys}
+    logger.info("SMTP env status at startup: %s", smtp_vals)
+    if all(_os.getenv(k) for k in smtp_keys):
+        logger.info("SMTP fully configured — email notifications are ENABLED.")
+    else:
+        logger.warning(
+            "SMTP not fully configured — email notifications will be SKIPPED. "
+            "Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM_EMAIL on Render."
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -261,6 +274,49 @@ async def test_webhook(
             message=f"Failed to reach webhook: {exc}",
             status_code=0,
         )
+
+
+# ---------------------------------------------------------------------------
+# Email test endpoint (authenticated) — debug SMTP on the deployed server
+# ---------------------------------------------------------------------------
+
+@app.post("/api/test-email")
+async def test_email(user: dict = Depends(get_current_user)) -> dict:
+    """Send a test email to the logged-in user to verify SMTP configuration.
+
+    Useful for debugging email issues on Render — check the response and
+    server logs for detailed error messages.
+    """
+    from .tools.notify import _send_email, _smtp_configured
+
+    if not _smtp_configured():
+        return {
+            "success": False,
+            "message": (
+                "SMTP not configured on server. Set SMTP_HOST, SMTP_PORT, "
+                "SMTP_USER, SMTP_PASSWORD, SMTP_FROM_EMAIL environment variables."
+            ),
+        }
+
+    subject = "🧪 Test Email — Scheduling Assistant"
+    body_text = (
+        f"Hello {user['email']},\n\n"
+        "This is a test email from the Scheduling Assistant.\n"
+        "If you received this, SMTP is working correctly on the server.\n\n"
+        "— Scheduling Assistant"
+    )
+    body_html = (
+        "<html><body>"
+        "<h2>🧪 Test Email</h2>"
+        f"<p>Hello {user['email']},</p>"
+        "<p>This is a test email from the Scheduling Assistant.</p>"
+        "<p>If you received this, SMTP is working correctly on the server.</p>"
+        "<p>— Scheduling Assistant</p>"
+        "</body></html>"
+    )
+    result = _send_email(user["email"], subject, body_text, body_html)
+    logger.info("Test email result for %s: %s", user["email"], result)
+    return result
 
 
 if __name__ == "__main__":
