@@ -22,7 +22,14 @@ services:
         value: ./data/app.db
       - key: PYTHON_VERSION
         value: "3.12.3"
-      # SMTP email settings — fill in to enable real email notifications
+      # Resend HTTP API email (RECOMMENDED for Render — uses HTTPS port 443,
+      # bypassing Render's SMTP port block). Get a free key at resend.com.
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM_EMAIL
+        sync: false
+      # SMTP email settings (works locally — BLOCKED on Render Free Tier).
+      # Only needed if not using Resend.
       - key: SMTP_HOST
         sync: false
       - key: SMTP_PORT

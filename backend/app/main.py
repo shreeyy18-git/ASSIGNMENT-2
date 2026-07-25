@@ -55,21 +55,33 @@ app.add_middleware(
 
 @app.on_event("startup")
 def _startup() -> None:
-    """Initialize the database and log SMTP config status on startup."""
+    """Initialize the database and log email config status on startup."""
     init_db()
     logger.info("Database initialized at startup")
 
-    # SMTP diagnostic — helps debug email issues on Render
+    # Email provider diagnostic — helps debug email issues on Render
     import os as _os
+
+    # Resend (HTTP API — works on Render Free Tier)
+    resend_keys = ("RESEND_API_KEY", "RESEND_FROM_EMAIL")
+    resend_vals = {k: ("***set***" if _os.getenv(k) else "<MISSING>") for k in resend_keys}
+    resend_ok = all(_os.getenv(k) for k in resend_keys)
+    logger.info("Resend (HTTP API) env status: %s", resend_vals)
+
+    # SMTP (blocked on Render Free Tier, works locally)
     smtp_keys = ("SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM_EMAIL")
     smtp_vals = {k: ("***set***" if _os.getenv(k) else "<MISSING>") for k in smtp_keys}
-    logger.info("SMTP env status at startup: %s", smtp_vals)
-    if all(_os.getenv(k) for k in smtp_keys):
-        logger.info("SMTP fully configured — email notifications are ENABLED.")
+    smtp_ok = all(_os.getenv(k) for k in smtp_keys)
+    logger.info("SMTP env status: %s", smtp_vals)
+
+    if resend_ok:
+        logger.info("✅ Email ENABLED via Resend HTTP API (works on Render Free Tier).")
+    elif smtp_ok:
+        logger.info("✅ Email ENABLED via SMTP (works locally — may be blocked on Render Free Tier).")
     else:
         logger.warning(
-            "SMTP not fully configured — email notifications will be SKIPPED. "
-            "Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM_EMAIL on Render."
+            "❌ Email NOT configured. For Render, set RESEND_API_KEY + RESEND_FROM_EMAIL. "
+            "For local, set SMTP_HOST/PORT/USER/PASSWORD/FROM_EMAIL."
         )
 
 
@@ -277,24 +289,25 @@ async def test_webhook(
 
 
 # ---------------------------------------------------------------------------
-# Email test endpoint (authenticated) — debug SMTP on the deployed server
+# Email test endpoint (authenticated) — debug email on the deployed server
 # ---------------------------------------------------------------------------
 
 @app.post("/api/test-email")
 async def test_email(user: dict = Depends(get_current_user)) -> dict:
-    """Send a test email to the logged-in user to verify SMTP configuration.
+    """Send a test email to the logged-in user to verify email configuration.
 
+    Uses whichever provider is configured (Resend HTTP API or SMTP).
     Useful for debugging email issues on Render — check the response and
     server logs for detailed error messages.
     """
-    from .tools.notify import _send_email, _smtp_configured
+    from .tools.notify import _email_configured, _send_email
 
-    if not _smtp_configured():
+    if not _email_configured():
         return {
             "success": False,
             "message": (
-                "SMTP not configured on server. Set SMTP_HOST, SMTP_PORT, "
-                "SMTP_USER, SMTP_PASSWORD, SMTP_FROM_EMAIL environment variables."
+                "No email provider configured. For Render, set RESEND_API_KEY + "
+                "RESEND_FROM_EMAIL. For local, set SMTP_HOST/PORT/USER/PASSWORD/FROM_EMAIL."
             ),
         }
 
@@ -302,7 +315,7 @@ async def test_email(user: dict = Depends(get_current_user)) -> dict:
     body_text = (
         f"Hello {user['email']},\n\n"
         "This is a test email from the Scheduling Assistant.\n"
-        "If you received this, SMTP is working correctly on the server.\n\n"
+        "If you received this, email is working correctly on the server.\n\n"
         "— Scheduling Assistant"
     )
     body_html = (
@@ -310,7 +323,7 @@ async def test_email(user: dict = Depends(get_current_user)) -> dict:
         "<h2>🧪 Test Email</h2>"
         f"<p>Hello {user['email']},</p>"
         "<p>This is a test email from the Scheduling Assistant.</p>"
-        "<p>If you received this, SMTP is working correctly on the server.</p>"
+        "<p>If you received this, email is working correctly on the server.</p>"
         "<p>— Scheduling Assistant</p>"
         "</body></html>"
     )
